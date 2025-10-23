@@ -1,0 +1,159 @@
+﻿@model List<DataAccess.Models.SystemAccount>
+
+@{
+    var error = ViewBag.Error ?? TempData["Error"];
+    var success = ViewBag.Success ?? TempData["Success"];
+    ViewData["Title"] = "System Accounts";
+}
+
+<div class="container mt-4" style="min-height: 80vh">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>System Accounts</h3>
+        <form method="get" asp-action="Index" asp-controller="Account" class="d-flex align-items-center">
+            <input type="text" name="search" placeholder="Search by email or name"
+                   class="form-control me-2" style="width: 200px;" />
+
+            <select id="accountRole" name="roleId" class="form-select me-2" style="width: 150px;">
+                <option value="" selected>All Roles</option>
+                <option value="1">Staff</option>
+                <option value="2">Lecturer</option>
+            </select>
+
+            <button type="submit" class="btn btn-secondary">Filter</button>
+        </form>
+
+        <button class="btn btn-primary" onclick="openAccountModal()">+ Create Account</button>
+    </div>
+    @if (error != null)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    @if (success != null)
+    {
+        <div class="alert alert-success">@success</div>
+    }
+
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info text-center">No accounts found.</div>
+    }
+    else
+    {
+        <table class="table table-hover table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Email</th>
+                    <th>Full Name</th>
+                    <th>Role</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var acc in Model)
+                {
+                    <tr>
+                        <td>@acc.AccountId</td>
+                        <td>@acc.AccountEmail</td>
+
+                        <td>@acc.AccountName</td>
+                        <td>@(acc.AccountRole == 1 ? "Staff" : acc.AccountRole == 2 ? "Lecturer" : "N/A")</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning me-2"
+                                    onclick="openAccountModal('@acc.AccountId', '@acc.AccountEmail', '@acc.AccountName', '@acc.AccountRole')">
+                                Edit
+                            </button>
+                            <button class="btn btn-sm btn-danger"
+                                    title="Cannot delete account with existing articles"
+                            @(acc.NewsArticles.Count > 0 ? "disabled" : "")
+                                    onclick="openDeleteModal('/Account/DeleteAccount', '@acc.AccountId', 'Delete this account?')">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+<!-- CREATE / UPDATE MODAL -->
+<div class="modal fade" id="accountModal" tabindex="-1" aria-labelledby="accountModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="accountForm" method="post">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="accountModalLabel">Create Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="accountId" name="AccountId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="accountEmail" name="AccountEmail" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" id="accountName" name="AccountName" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <select id="accountRole" name="AccountRole" class="form-select" required>
+                            <option value="1">Staff</option>
+                            <option value="2">Lecturer</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="passwordField">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="accountPassword" name="AccountPassword" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        function openAccountModal(id, email, name, role) {
+            const modalTitle = document.getElementById("accountModalLabel");
+            const form = document.getElementById("accountForm");
+            const idInput = document.getElementById("accountId");
+            const emailInput = document.getElementById("accountEmail");
+            const nameInput = document.getElementById("accountName");
+            const roleSelect = document.getElementById("accountRole");
+            const passwordField = document.getElementById("passwordField");
+
+            if (id) {
+                modalTitle.textContent = "Edit Account";
+                form.action = "/Account/EditAccount";
+                idInput.value = id;
+                emailInput.value = email;
+                nameInput.value = name;
+                roleSelect.value = role;
+                passwordField.style.display = "none"; // hide password on edit
+				passwordField.querySelector("input").required = false;
+            } else {
+                modalTitle.textContent = "Create Account";
+                form.action = "/Account/AddAccount";
+                form.reset();
+                idInput.value = "";
+                passwordField.style.display = "block";
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById("accountModal"));
+            modal.show();
+        }
+    </script>
+}
+@await Html.PartialAsync("_DeleteConfirmModal")

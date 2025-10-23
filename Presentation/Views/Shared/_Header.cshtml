@@ -1,0 +1,117 @@
+﻿@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@inject BusinessLogic.Services.ICategoryService CategoryService
+
+@{
+    var email = HttpContextAccessor.HttpContext.Session.GetString("Email");
+	var role = HttpContextAccessor.HttpContext.Session.GetInt32("Role");
+    var categories = await CategoryService.GetAllCategories();
+}
+
+<header>
+    <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom shadow-sm mb-3">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold text-primary" asp-controller="Home" asp-action="Index">
+                FUNewsManagement
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+                    aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <ul class="navbar-nav">
+                    @* Render category navigation *@
+                    @* Filter for top-level categories (those without a parent) *@
+                    @foreach (var category in categories.Where(c => c.ParentCategoryId == null))
+                    {
+                        // Check if the current category has any children
+                        if (category.InverseParentCategory.Where(c => c.IsActive == true).Any())
+                        {
+                            // If it has children, render a dropdown menu
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown_@category.CategoryId"
+                                   role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    @category.CategoryName
+                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="navbarDropdown_@category.CategoryId">
+                                    @* Add a link for the parent category itself *@
+                                    <li>
+                                        <a class="dropdown-item" asp-asp-controller="Home" asp-action="Index" asp-route-categoryId="@category.CategoryId">
+                                            All @category.CategoryName
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    @* Loop through the children and render them as dropdown items *@
+                                    @foreach (var subCategory in category.InverseParentCategory)
+                                    {
+                                        <li>
+                                            <a class="dropdown-item" asp-asp-controller="Home" asp-action="Index" asp-route-categoryId="@subCategory.CategoryId">
+                                                @subCategory.CategoryName
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            // If it has no children, render a simple link
+                            <li class="nav-item">
+                                <a class="nav-link" asp-asp-controller="Home" asp-action="Index" asp-route-categoryId="@category.CategoryId">
+                                    @category.CategoryName
+                                </a>
+                            </li>
+                        }
+                    }
+                </ul>
+
+                <!-- Right side: user info / login -->
+                <ul class="navbar-nav ms-auto">
+                    @if (email != null)
+                    {
+                        <li class="nav-item dropdown">
+
+
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown"
+                               role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle"></i> @email
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+
+                                @if(role < 0 || role == null){
+                                    <li><a class="dropdown-item" asp-controller="Report" asp-action="Index">Report</a></li>
+
+									<li><a class="dropdown-item" asp-controller="Account" asp-action="Index">Account management</a></li>
+								}
+								else if (role == 1)
+								{
+									<li><a class="dropdown-item" asp-controller="Category" asp-action="Index">Category management</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Article" asp-action="Index">Article management</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Tag" asp-action="Index">Tag management</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Auth" asp-action="ChangePassword">Change password</a></li>
+
+
+								}
+								else if (role == 2)
+								{
+                                    <li><a class="dropdown-item" asp-controller="Auth" asp-action="ChangePassword">Change password</a></li>
+                                }
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-controller="Auth" asp-action="Logout">Logout</a></li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item">
+                            <a class="btn btn-outline-primary ms-2" asp-controller="Auth" asp-action="Login">
+                                Login
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>

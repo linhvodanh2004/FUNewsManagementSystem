@@ -1,0 +1,32 @@
+﻿@{
+	ViewData["Title"] = "Login";
+	var error = ViewBag.Error ?? TempData["Error"];
+}
+
+<div class="container">
+    <div class="row d-flex justify-content-center align-items-center" style="min-height: 80vh">
+        <div class="col-md-6 col-lg-5">
+            <h2 class="text-center mb-4">Login</h2>
+			@if (error != null)
+			{
+				<div class="alert alert-danger">@error</div>
+			}
+            <form asp-controller="Auth" asp-action="Login" method="post">
+                <div data-mdb-input-init class="form-outline mb-4">
+                    <label class="form-label" for="email">Email address</label>
+                    <input type="email" id="email" class="form-control" name="email"/>
+                </div>
+
+                <div data-mdb-input-init class="form-outline mb-4">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" id="password" class="form-control" name="password"/>
+                </div>
+                <div class="row justify-content-around">
+                    <button type="submit" class="btn btn-primary btn-block mb-4 col-10">Sign in</button>
+                    @* <button class="btn btn-success btn-block mb-4 col-5">Register</button> *@
+
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

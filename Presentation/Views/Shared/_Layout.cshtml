@@ -1,0 +1,46 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Presentation</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Presentation.styles.css" asp-append-version="true" />
+    <script>
+        function openDeleteModal(actionUrl, itemId, message) {
+            const form = document.getElementById("deleteForm");
+            const idInput = document.getElementById("deleteItemId");
+            const msg = document.getElementById("deleteModalMessage");
+
+            if (!form || !idInput) {
+                console.error("Delete modal not found in DOM.");
+                return;
+            }
+
+            form.action = actionUrl;
+            idInput.value = itemId;
+            msg.textContent = message || "Are you sure you want to delete this item?";
+
+            const modal = new bootstrap.Modal(document.getElementById("deleteConfirmModal"));
+            modal.show();
+        }
+    </script>
+
+</head>
+<body>
+	@await Html.PartialAsync("_Header")
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+    @await Html.PartialAsync("_Footer")
+
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

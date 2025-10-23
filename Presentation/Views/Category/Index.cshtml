@@ -1,0 +1,191 @@
+﻿@model List<DataAccess.Models.Category>
+
+@{
+	var error = ViewBag.Error ?? TempData["Error"];
+	var success = ViewBag.Success ?? TempData["Success"];
+	ViewData["Title"] = "Category";
+}
+
+<div class="container mt-4" style="min-height: 80vh">
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<h3>Category</h3>
+		<form method="get" asp-action="Index" asp-controller="Category" class="d-flex align-items-center">
+			<input type="text" name="search" placeholder="Search by name or description"
+				   class="form-control me-2" style="width: 300px;" />
+			<button type="submit" class="btn btn-secondary">Filter</button>
+		</form>
+		<button class="btn btn-primary" id="btnCreateCategory">+ Create Category</button>
+	</div>
+	@if (error != null)
+	{
+		<div class="alert alert-danger">@error</div>
+	}
+	@if (success != null)
+	{
+		<div class="alert alert-success">@success</div>
+	}
+
+
+	@if (Model == null || !Model.Any())
+	{
+		<div class="alert alert-info text-center">No categories found.</div>
+	}
+	else
+	{
+		<table class="table table-hover table-bordered align-middle">
+			<thead class="table-light">
+				<tr>
+					<th>ID</th>
+					<th>Name</th>
+					<th>Parent Category</th>
+					<th>Number of Articles</th>
+					<th>Status</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var cat in Model)
+				{
+					<tr data-desc="@cat.CategoryDesciption" data-haschild="@(cat.InverseParentCategory != null && cat.InverseParentCategory.Any() ? "true" : "false")">
+						<td>@cat.CategoryId</td>
+						<td>@cat.CategoryName</td>
+						<td>@(cat.ParentCategory?.CategoryName ?? "N/A")</td>
+						<td>@(cat.NewsArticles?.Count ?? 0)</td>
+						<td>
+							@if (cat.IsActive == true)
+							{
+								<span class="badge bg-success">Active</span>
+							}
+							else
+							{
+								<span class="badge bg-secondary">Inactive</span>
+							}
+						</td>
+						<td>
+							<a asp-action="EditCategory" asp-route-id="@cat.CategoryId" class="btn btn-sm btn-warning">Edit</a>
+							<button type="button" class="btn btn-sm btn-danger"
+							@(cat.InverseParentCategory != null && cat.InverseParentCategory.Any() || cat.NewsArticles != null && cat.NewsArticles.Any() ? "disabled" : "")
+									onclick="openDeleteModal('/Category/DeleteCategory', '@cat.CategoryId', 'Delete this category?')">
+								Delete
+							</button>
+						</td>
+					</tr>
+
+				}
+			</tbody>
+		</table>
+	}
+</div>
+
+<!-- Category Create/Edit Modal -->
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<form id="categoryForm" method="post">
+				<div class="modal-header">
+					<h5 class="modal-title" id="categoryModalLabel">Create Category</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+
+				<div class="modal-body">
+					<input type="hidden" name="CategoryId" id="CategoryId" />
+
+					<div class="mb-3">
+						<label class="form-label">Category Name</label>
+						<input type="text" class="form-control" id="CategoryName" name="CategoryName" required />
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label">Description</label>
+						<textarea class="form-control" id="CategoryDesciption" name="CategoryDesciption" rows="3"></textarea>
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label">Parent Category</label>
+						<select class="form-select" id="ParentCategoryId" name="ParentCategoryId">
+							<option value="">None</option>
+							@foreach (var c in Model)
+							{
+								if (c.ParentCategory == null)
+								{
+									<option value="@c.CategoryId">@c.CategoryName</option>
+								}
+							}
+						</select>
+					</div>
+
+					<div class="form-check form-switch mb-3">
+						<input type="hidden" name="IsActive" value="false" /> <!-- MUST be before checkbox -->
+						<input class="form-check-input" type="checkbox" id="IsActive" name="IsActive" value="true">
+						<label class="form-check-label" for="IsActive">Active</label>
+					</div>
+
+
+				</div>
+
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-primary" id="saveCategoryBtn">Save</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+@section Scripts {
+	<script>
+		const categoryModal = new bootstrap.Modal(document.getElementById('categoryModal'));
+		const categoryForm = document.getElementById('categoryForm');
+		const title = document.getElementById('categoryModalLabel');
+		const btnCreate = document.getElementById('btnCreateCategory');
+
+		// Handle Create Category
+		btnCreate.addEventListener('click', () => {
+			title.textContent = 'Create Category';
+			categoryForm.action = '@Url.Action("AddCategory", "Category")';
+			categoryForm.reset();
+			document.getElementById('CategoryId').value = '';
+			categoryModal.show();
+		});
+
+		// Handle Edit Category (from Edit buttons)
+		document.querySelectorAll('.btn-warning').forEach(btn => {
+			btn.addEventListener('click', e => {
+				e.preventDefault();
+				const row = btn.closest('tr');
+
+				const id = row.querySelector('td:nth-child(1)').innerText.trim();
+				const name = row.querySelector('td:nth-child(2)').innerText.trim();
+				const parent = row.querySelector('td:nth-child(3)').innerText.trim();
+				const desc = row.dataset.desc || '';
+				const hasChild = row.dataset.haschild === "true";
+				const isActive = row.querySelector('.badge')?.classList.contains('bg-success');
+
+				title.textContent = 'Edit Category';
+				categoryForm.action = '@Url.Action("EditCategory", "Category")';
+				document.getElementById('CategoryId').value = id;
+				document.getElementById('CategoryName').value = name;
+				document.getElementById('CategoryDesciption').value = desc;
+				document.getElementById('IsActive').checked = isActive;
+
+				const select = document.getElementById('ParentCategoryId');
+				[...select.options].forEach(o => {
+					// Disable selecting itself to prevent circular parent-child
+					o.disabled = (o.value === id);
+					// Select parent if matches
+					o.selected = (o.text === parent);
+				});
+
+				// If the category has children → lock parent selection
+				if (hasChild) {
+					select.disabled = true;
+				} else {
+					select.disabled = false;
+				}
+
+				categoryModal.show();
+			});
+		});
+	</script>
+}
+@await Html.PartialAsync("_DeleteConfirmModal")

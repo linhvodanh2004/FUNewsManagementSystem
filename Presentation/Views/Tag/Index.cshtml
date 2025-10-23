@@ -1,0 +1,141 @@
+﻿@model List<DataAccess.Models.Tag>
+
+@{
+	var error = ViewBag.Error ?? TempData["Error"];
+	var success = ViewBag.Success ?? TempData["Success"];
+	ViewData["Title"] = "Tag";
+}
+
+<div class="container mt-4" style="min-height: 80vh">
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<h3>Tag</h3>
+		<form method="get" asp-action="Index" asp-controller="Tag" class="d-flex align-items-center">
+			<input type="text" name="search" placeholder="Search by name"
+				   class="form-control me-2" style="width: 150px;" />
+			<button type="submit" class="btn btn-secondary">Filter</button>
+		</form>
+		<button class="btn btn-primary" id="btnCreateTag">+ Create Tag</button>
+	</div>
+	@if (error != null)
+	{
+		<div class="alert alert-danger">@error</div>
+	}
+	@if (success != null)
+	{
+		<div class="alert alert-success">@success</div>
+	}
+
+
+	@if (Model == null || !Model.Any())
+	{
+		<div class="alert alert-info text-center">No tags found.</div>
+	}
+	else
+	{
+		<table class="table table-hover table-bordered align-middle">
+			<thead class="table-light">
+				<tr>
+					<th>ID</th>
+					<th>Name</th>
+					<th>Note</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var tag in Model)
+				{
+					<tr data-id="@tag.TagId" data-name="@tag.TagName" data-note="@tag.Note">
+						<td>@tag.TagId</td>
+						<td><a asp-controller="Home" asp-action="Index" asp-route-tagId="@tag.TagId">@tag.TagName</a></td>
+						<td>@tag.Note</td>
+						
+						<td>
+							<a asp-action="EditTag" asp-route-id="@tag.TagId" class="btn btn-sm btn-warning">Edit</a>
+							<button type="button" class="btn btn-sm btn-danger"
+							@(tag.NewsArticles.Count > 0 ? "disabled" : "")
+									onclick="openDeleteModal('/Tag/DeleteTag', '@tag.TagId', 'Delete this tag?')">
+								Delete
+							</button>
+						</td>
+					</tr>
+
+				}
+			</tbody>
+		</table>
+	}
+</div>
+
+<!-- Tag Create/Edit Modal -->
+<div class="modal fade" id="tagModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<div class="modal-content">
+			<form id="tagForm" method="post">
+				<div class="modal-header">
+					<h5 class="modal-title" id="tagModalLabel">Create Tag</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+
+				<div class="modal-body">
+					<input type="hidden" name="TagId" id="TagId" />
+
+					<div class="mb-3">
+						<label class="form-label">Tag Name</label>
+						<input type="text" class="form-control" id="TagName" name="TagName" required />
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label">Note</label>
+						<textarea class="form-control" id="Note" name="Note" rows="3"></textarea>
+					</div>
+
+
+				</div>
+
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="submit" class="btn btn-primary" id="saveTagBtn">Save</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+@section Scripts {
+	<script>
+		const tagModal = new bootstrap.Modal(document.getElementById('tagModal'));
+		const tagForm = document.getElementById('tagForm');
+		const title = document.getElementById('tagModalLabel');
+		const btnCreate = document.getElementById('btnCreateTag');
+
+		// Handle Create Category
+		btnCreate.addEventListener('click', () => {
+			title.textContent = 'Create Tag';
+			tagForm.action = '@Url.Action("AddTag", "Tag")';
+			tagForm.reset();
+			document.getElementById('TagId').value = '';
+			tagModal.show();
+		});
+
+		// Handle Edit Category (from Edit buttons)
+		document.querySelectorAll('.btn-warning').forEach(btn => {
+			btn.addEventListener('click', e => {
+				e.preventDefault();
+				const row = btn.closest('tr');
+
+				const id = row.dataset.id || '';
+				const name = row.dataset.name || '';
+				const note = row.dataset.note || '';
+
+				title.textContent = 'Edit Tag';
+				tagForm.action = '@Url.Action("EditTag", "Tag")';
+
+				document.getElementById('TagId').value = id;
+				document.getElementById('TagName').value = name;
+				document.getElementById('Note').value = note;
+
+				tagModal.show();
+			});
+		});
+	</script>
+}
+@await Html.PartialAsync("_DeleteConfirmModal")

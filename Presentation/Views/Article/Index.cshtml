@@ -1,0 +1,260 @@
+﻿@model List<DataAccess.Models.NewsArticle>
+
+@{
+	var error = ViewBag.Error ?? TempData["Error"];
+	var success = ViewBag.Success ?? TempData["Success"];
+	var categories = ViewBag.Categories as List<DataAccess.Models.Category> ?? new List<DataAccess.Models.Category>();
+	var allTags = ViewBag.Tags as List<DataAccess.Models.Tag> ?? new List<DataAccess.Models.Tag>(); // <-- ADDED
+	ViewData["Title"] = "News Article";
+}
+
+<div class="container mt-4" style="min-height: 80vh">
+	<h3>News Article</h3>
+
+	<div class="d-flex  align-items-center mb-3">
+		<form method="get" asp-action="Index" asp-controller="Article" class="mb-3">
+			<div class="d-flex align-items-start mb-2">
+				<input type="text" name="search"
+					   placeholder="Search by title, author name, category name"
+					   class="form-control me-2" style="width: 400px;" />
+
+				<select id="status" name="status" class="form-select me-2" style="width: 300px;">
+					<option value="" selected>All</option>
+					<option value="true">Published</option>
+					<option value="false">Draft</option>
+				</select>
+
+			</div>
+
+			<!-- New row for date inputs -->
+			<div class="d-flex align-items-center">
+				<span class="me-2">From:</span>
+				<input type="date" name="fromDate" class="form-control me-3" style="width: 200px;" />
+				<span class="me-2">To:</span>
+				<input type="date" name="toDate" class="form-control me-3" style="width: 200px;" />
+				<button type="submit" class="btn btn-secondary">Filter</button>
+
+			</div>
+		</form>
+
+	</div>
+	<button class="btn btn-primary" id="btnCreateArticle">+ Create Article</button>
+
+	@if (error != null)
+	{
+		<div class="alert alert-danger">@error</div>
+	}
+	@if (success != null)
+	{
+		<div class="alert alert-success">@success</div>
+	}
+
+	@if (Model == null || !Model.Any())
+	{
+		<div class="alert alert-info text-center">No articles found.</div>
+	}
+	else
+	{
+		<table class="table table-hover table-bordered align-middle">
+			<thead class="table-light">
+				<tr>
+					<th>ID</th>
+					<th>Title</th>
+					<th>Headline</th>
+					<th>Category</th>
+					<th>Created By</th>
+					<th>Created Date</th>
+					<th>Status</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var a in Model)
+				{
+					// IMPORTANT: Added data-tags attribute to store the IDs of associated tags
+					<tr data-content="@a.NewsContent"
+						data-source="@a.NewsSource"
+						data-category="@a.CategoryId"
+						data-tags="@string.Join(",", a.Tags.Select(nat => nat.TagId))">
+						@* <-- ADDED *@
+						<td>@a.NewsArticleId</td>
+						<td>@a.NewsTitle
+							@if (a.ModifiedDate != null)
+							{
+								<div class="text-muted small">
+									(Edited: @a.ModifiedDate?.ToString("dd/MM/yyyy HH:mm"))
+								</div>
+							}
+						</td>
+						<td>@a.Headline</td>
+						<td>@(a.Category?.CategoryName ?? "N/A")</td>
+						<td>@(a.CreatedBy?.AccountName ?? "N/A")</td>
+						<td>@(a.CreatedDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+						<td>
+							@if (a.NewsStatus == true)
+							{
+								<span class="badge bg-success">Published</span>
+							}
+							else
+							{
+								<span class="badge bg-secondary">Draft</span>
+							}
+						</td>
+						<td>
+							<a asp-action="EditArticle" asp-route-id="@a.NewsArticleId" class="btn btn-sm btn-warning">Edit</a>
+							<button type="button" class="btn btn-sm btn-danger"
+									onclick="openDeleteModal('/Article/DeleteArticle', '@a.NewsArticleId', 'Delete this article?')">
+								Delete
+							</button>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+</div>
+
+<div class="modal fade" id="articleModal" tabindex="-1" aria-labelledby="articleModalLabel" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered modal-lg">
+		<div class="modal-content">
+			<form id="articleForm" method="post">
+				<div class="modal-header">
+					<h5 class="modal-title" id="articleModalLabel">Create Article</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+
+				<div class="modal-body">
+					<input type="hidden" name="NewsArticleId" id="NewsArticleId" />
+
+					<div class="mb-3">
+						<label class="form-label">Title</label>
+						<input type="text" class="form-control" id="NewsTitle" name="NewsTitle" required />
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label">Headline</label>
+						<input type="text" class="form-control" id="Headline" name="Headline" required />
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label">Category</label>
+						<select class="form-select" id="CategoryId" name="CategoryId">
+							<option value="">-- Select Category --</option>
+							@foreach (var category in categories)
+							{
+								<option value="@category.CategoryId">@category.CategoryName</option>
+							}
+						</select>
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label">Tags</label>
+						<div>
+							@foreach (var tag in allTags)
+							{
+								<div class="form-check form-check-inline">
+									<input class="form-check-input" type="checkbox" name="selectedTagIds" value="@tag.TagId" id="tag-@tag.TagId">
+									<label class="form-check-label" for="tag-@tag.TagId">@tag.TagName</label>
+								</div>
+							}
+						</div>
+					</div>
+					<div class="mb-3">
+						<label class="form-label">Content</label>
+						<textarea class="form-control" id="NewsContent" name="NewsContent" rows="5"></textarea>
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label">Source</label>
+						<input type="text" class="form-control" id="NewsSource" name="NewsSource" />
+					</div>
+
+					<div class="form-check form-switch mb-3">
+						<input type="hidden" name="NewsStatus" value="false" />
+						<input class="form-check-input" type="checkbox" id="NewsStatus" name="NewsStatus" value="true">
+						<label class="form-check-label" for="NewsStatus">Published</label>
+					</div>
+
+				
+				</div>
+
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+					<a class="btn btn-success" id="duplicateLink" style="display: none">Duplicate</a>
+					<button type="submit" class="btn btn-primary" id="saveArticleBtn">Save</button>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+
+@section Scripts {
+	<script>
+		const articleModal = new bootstrap.Modal(document.getElementById('articleModal'));
+		const articleForm = document.getElementById('articleForm');
+		const title = document.getElementById('articleModalLabel');
+		const btnCreate = document.getElementById('btnCreateArticle');
+		const tagCheckboxes = document.querySelectorAll('input[name="selectedTagIds"]'); // <-- ADDED
+
+		// Helper function to clear all tag selections
+		const clearTags = () => {
+			tagCheckboxes.forEach(checkbox => checkbox.checked = false);
+		};
+
+		// Handle Create Article
+		btnCreate.addEventListener('click', () => {
+			title.textContent = 'Create Article';
+			articleForm.action = '@Url.Action("AddArticle", "Article")';
+			articleForm.reset();
+			clearTags(); // <-- ADDED: Ensure tags are cleared
+			document.getElementById('NewsArticleId').value = '';
+			articleModal.show();
+		});
+
+		// Handle Edit Article
+		document.querySelectorAll('.btn-warning').forEach(btn => {
+			btn.addEventListener('click', e => {
+				e.preventDefault();
+				const row = btn.closest('tr');
+
+				const id = row.querySelector('td:nth-child(1)').innerText.trim();
+				const titleVal = row.querySelector('td:nth-child(2)').innerText.trim();
+				const headline = row.querySelector('td:nth-child(3)').innerText.trim();
+				const categoryName = row.querySelector('td:nth-child(4)').innerText.trim();
+				const content = row.dataset.content || '';
+				const source = row.dataset.source || '';
+				const isPublished = row.querySelector('.badge')?.classList.contains('bg-success');
+
+				// <-- ADDED: Get associated tag IDs from the data-tags attribute
+				const associatedTagIds = (row.dataset.tags || '').split(',').filter(id => id);
+
+				title.textContent = 'Edit Article';
+				articleForm.action = '@Url.Action("EditArticle", "Article")';
+				document.getElementById('NewsArticleId').value = id;
+				document.getElementById('NewsTitle').value = titleVal;
+				document.getElementById('Headline').value = headline;
+				document.getElementById('NewsContent').value = content;
+				document.getElementById('NewsSource').value = source;
+				document.getElementById('NewsStatus').checked = isPublished;
+
+				const duplicateLink = document.getElementById('duplicateLink');
+				duplicateLink.href = `/Article/Duplicate/${id}`;
+				duplicateLink.style.display = 'block';
+						
+
+				const select = document.getElementById('CategoryId');
+				[...select.options].forEach(o => {
+					o.selected = (o.text === categoryName);
+				});
+
+				// <-- ADDED: Logic to check the correct tag checkboxes
+				tagCheckboxes.forEach(checkbox => {
+					checkbox.checked = associatedTagIds.includes(checkbox.value);
+				});
+
+				articleModal.show();
+			});
+		});
+	</script>
+}
+@await Html.PartialAsync("_DeleteConfirmModal")
